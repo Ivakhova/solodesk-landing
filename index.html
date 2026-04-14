@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SoloDesk — Invoicing, Dunning & Accounting for Swiss SMEs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg-primary: #0A0D1A;
+  --bg-secondary: #0e1224;
+  --bg-card: #12172a;
+  --bg-card-hover: #181e34;
+  --surface: #1c2340;
+  --border: #1e2848;
+  --border-light: #283458;
+  --text-primary: #e8edf4;
+  --text-secondary: #8c96b5;
+  --text-muted: #5a6480;
+  --accent: #598CFF;
+  --accent-light: #7ba4ff;
+  --accent-glow: rgba(89, 140, 255, 0.15);
+  --accent-glow-strong: rgba(89, 140, 255, 0.3);
+  --green: #2EB84A;
+  --green-glow: rgba(46, 184, 74, 0.15);
+  --amber: #fbbf24;
+  --red: #f87171;
+  --font-display: 'Instrument Serif', Georgia, serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  --radius: 12px;
+  --radius-lg: 20px;
+  --radius-sm: 8px;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.6;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── Utility ─── */
+.container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+.section-label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-light);
+  margin-bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-label::before {
+  content: '';
+  width: 20px; height: 1px;
+  background: var(--accent);
+}
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.5vw, 3.2rem);
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--text-primary);
+  margin-bottom: 20px;
+}
+.section-subtitle {
+  font-size: 1.05rem;
+  color: var(--text-secondary);
+  max-width: 580px;
+  line-height: 1.7;
+}
+
+/* ─── Background texture ─── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(59,130,246,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 80% 100%, rgba(52,211,153,0.04) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ─── HEADER ─── */
+.header {
+  position: fixed; top: 0; left: 0; right: 0;
+  z-index: 100;
+  padding: 16px 0;
+  transition: background 0.3s, backdrop-filter 0.3s, box-shadow 0.3s;
+}
+.header.scrolled {
+  background: rgba(6, 9, 15, 0.85);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 1px 0 var(--border);
+}
+.header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.logo {
+  font-family: var(--font-body);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.logo-mark {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, #598CFF, #3b6ce7);
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+}
+.nav { display: flex; align-items: center; gap: 32px; }
+.nav a {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.nav a:hover { color: var(--text-primary); }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 10px 22px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.25s;
+}
+.btn-primary {
+  background: var(--green);
+  color: #fff;
+  box-shadow: 0 0 20px var(--green-glow);
+}
+.btn-primary:hover {
+  background: #36cc55;
+  box-shadow: 0 0 30px rgba(46, 184, 74, 0.35);
+  transform: translateY(-1px);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-light);
+}
+.btn-ghost:hover {
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+  background: rgba(255,255,255,0.03);
+}
+.mobile-toggle { display: none; background: none; border: none; color: var(--text-primary); cursor: pointer; }
+
+/* ─── HERO ─── */
+.hero {
+  position: relative;
+  padding: 160px 0 100px;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  align-items: center;
+}
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 8px;
+  background: var(--accent-glow);
+  border: 1px solid rgba(59,130,246,0.2);
+  border-radius: 100px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--accent-light);
+  margin-bottom: 24px;
+}
+.hero-badge .dot {
+  width: 8px; height: 8px;
+  background: var(--green);
+  border-radius: 50%;
+  animation: pulse-dot 2s ease infinite;
+}
+@keyframes pulse-dot {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0.4); }
+  50% { box-shadow: 0 0 0 6px rgba(52,211,153,0); }
+}
+.hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 5vw, 3.8rem);
+  font-weight: 400;
+  line-height: 1.1;
+  margin-bottom: 24px;
+}
+.hero h1 em {
+  font-style: italic;
+  color: var(--accent-light);
+}
+.hero-desc {
+  font-size: 1.1rem;
+  color: var(--text-secondary);
+  line-height: 1.75;
+  max-width: 480px;
+  margin-bottom: 36px;
+}
+.hero-actions { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 56px; }
+.hero-stats {
+  display: flex;
+  gap: 40px;
+}
+.hero-stat-value {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  color: var(--text-primary);
+  line-height: 1;
+}
+.hero-stat-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+/* Hero Mock UI */
+.hero-visual {
+  position: relative;
+}
+.mock-dashboard {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow:
+    0 20px 60px rgba(0,0,0,0.4),
+    0 0 80px var(--accent-glow);
+  animation: float-subtle 6s ease-in-out infinite;
+}
+@keyframes float-subtle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.mock-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 18px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+}
+.mock-dot { width: 10px; height: 10px; border-radius: 50%; }
+.mock-dot.r { background: #f87171; }
+.mock-dot.y { background: #fbbf24; }
+.mock-dot.g { background: #34d399; }
+.mock-url {
+  flex: 1;
+  margin-left: 10px;
+  background: var(--surface);
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-family: monospace;
+}
+.mock-body { padding: 20px; }
+.mock-row { display: flex; gap: 12px; margin-bottom: 12px; }
+.mock-card {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+}
+.mock-card-label { font-size: 0.7rem; color: var(--text-muted); margin-bottom: 4px; }
+.mock-card-value { font-size: 1.3rem; font-weight: 700; }
+.mock-card-value.blue { color: var(--accent-light); }
+.mock-card-value.green { color: var(--green); }
+.mock-card-value.amber { color: var(--amber); }
+.mock-card-value.red { color: var(--red); }
+.mock-table { width: 100%; }
+.mock-table-head {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  padding: 8px 12px;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-bottom: 1px solid var(--border);
+}
+.mock-table-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  padding: 10px 12px;
+  font-size: 0.78rem;
+  border-bottom: 1px solid rgba(30,42,58,0.5);
+  align-items: center;
+}
+.mock-status {
+  display: inline-flex;
+  padding: 2px 8px;
+  border-radius: 100px;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+.mock-status.active { background: var(--green-glow); color: var(--green); }
+.mock-status.pending { background: rgba(251,191,36,0.12); color: var(--amber); }
+.mock-status.critical { background: rgba(248,113,113,0.12); color: var(--red); }
+.mock-sla { font-family: monospace; font-size: 0.75rem; color: var(--text-secondary); }
+
+/* ─── SERVICES ─── */
+.services { padding: 120px 0; position: relative; z-index: 1; }
+.services-header { text-align: center; margin-bottom: 60px; }
+.services-header .section-subtitle { margin: 0 auto; }
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.service-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px 28px;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+.service-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.service-card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-light);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+}
+.service-card:hover::before { opacity: 1; }
+.service-icon {
+  width: 48px; height: 48px;
+  background: var(--accent-glow);
+  border: 1px solid rgba(59,130,246,0.15);
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  margin-bottom: 20px;
+}
+.service-card h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.service-card p {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+/* ─── PROCESS ─── */
+.process { padding: 120px 0; position: relative; z-index: 1; }
+.process-header { margin-bottom: 60px; }
+.process-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  position: relative;
+}
+.process-timeline::before {
+  content: '';
+  position: absolute;
+  left: 29px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--accent), var(--green), var(--accent));
+  opacity: 0.3;
+}
+.process-step {
+  display: grid;
+  grid-template-columns: 60px 1fr;
+  gap: 24px;
+  align-items: start;
+  padding: 28px 0;
+  position: relative;
+}
+.step-number {
+  width: 60px; height: 60px;
+  background: var(--bg-card);
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  color: var(--accent-light);
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+.step-content h3 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.step-content p {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  max-width: 540px;
+}
+
+/* ─── ADVANTAGES (Before / After) ─── */
+.advantages { padding: 120px 0; position: relative; z-index: 1; }
+.advantages-header { text-align: center; margin-bottom: 60px; }
+.advantages-header .section-subtitle { margin: 0 auto; }
+.comparison-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.comparison-col {
+  border-radius: var(--radius-lg);
+  padding: 36px 32px;
+}
+.comparison-col.before {
+  background: linear-gradient(135deg, rgba(248,113,113,0.06), rgba(248,113,113,0.02));
+  border: 1px solid rgba(248,113,113,0.12);
+}
+.comparison-col.after {
+  background: linear-gradient(135deg, rgba(52,211,153,0.06), rgba(52,211,153,0.02));
+  border: 1px solid rgba(52,211,153,0.12);
+}
+.comparison-col h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.comparison-col.before h3 { color: var(--red); }
+.comparison-col.after h3 { color: var(--green); }
+.comparison-item {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+.comparison-item:last-child { border-bottom: none; }
+.comparison-item .icon { flex-shrink: 0; font-size: 1rem; margin-top: 2px; }
+
+/* ─── FAQ ─── */
+.faq { padding: 120px 0; position: relative; z-index: 1; }
+.faq-header { text-align: center; margin-bottom: 60px; }
+.faq-header .section-subtitle { margin: 0 auto; }
+.faq-list { max-width: 760px; margin: 0 auto; }
+.faq-item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 12px;
+  overflow: hidden;
+  background: var(--bg-card);
+  transition: border-color 0.3s;
+}
+.faq-item.open { border-color: var(--border-light); }
+.faq-question {
+  width: 100%;
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: none;
+  border: none;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  gap: 16px;
+}
+.faq-question:hover { color: var(--accent-light); }
+.faq-chevron {
+  flex-shrink: 0;
+  width: 20px; height: 20px;
+  transition: transform 0.3s;
+}
+.faq-item.open .faq-chevron { transform: rotate(180deg); }
+.faq-answer {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s ease;
+}
+.faq-answer-inner {
+  padding: 0 24px 20px;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  line-height: 1.75;
+}
+
+/* ─── CTA ─── */
+.cta {
+  padding: 120px 0;
+  position: relative;
+  z-index: 1;
+}
+.cta-box {
+  background: linear-gradient(135deg, var(--bg-card), var(--surface));
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 64px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.cta-box::before {
+  content: '';
+  position: absolute;
+  top: -50%; left: -50%;
+  width: 200%; height: 200%;
+  background: radial-gradient(ellipse at center, var(--accent-glow) 0%, transparent 60%);
+  animation: cta-glow 8s ease-in-out infinite;
+}
+@keyframes cta-glow {
+  0%, 100% { transform: translate(0, 0); }
+  33% { transform: translate(5%, -5%); }
+  66% { transform: translate(-5%, 5%); }
+}
+.cta-box > * { position: relative; z-index: 1; }
+.cta-box .section-title { margin-bottom: 16px; }
+.cta-box .section-subtitle { margin: 0 auto 36px; text-align: center; }
+.cta-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+.cta-note { font-size: 0.8rem; color: var(--text-muted); margin-top: 20px; }
+
+/* ─── FOOTER ─── */
+.footer {
+  padding: 48px 0;
+  border-top: 1px solid var(--border);
+  position: relative;
+  z-index: 1;
+}
+.footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.footer-copy { font-size: 0.8rem; color: var(--text-muted); }
+.footer-links { display: flex; gap: 24px; }
+.footer-links a {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.footer-links a:hover { color: var(--text-secondary); }
+
+/* ─── SCROLL ANIMATIONS ─── */
+.reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.reveal-delay-1 { transition-delay: 0.1s; }
+.reveal-delay-2 { transition-delay: 0.2s; }
+.reveal-delay-3 { transition-delay: 0.3s; }
+.reveal-delay-4 { transition-delay: 0.4s; }
+.reveal-delay-5 { transition-delay: 0.5s; }
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 960px) {
+  .nav { display: none; }
+  .mobile-toggle { display: block; }
+  .hero-grid { grid-template-columns: 1fr; }
+  .hero-visual { order: -1; }
+  .services-grid { grid-template-columns: 1fr 1fr; }
+  .comparison-grid { grid-template-columns: 1fr; }
+  .cta-box { padding: 40px 24px; }
+}
+@media (max-width: 640px) {
+  .services-grid { grid-template-columns: 1fr; }
+  .hero-stats { flex-wrap: wrap; gap: 24px; }
+  .footer-inner { flex-direction: column; gap: 16px; text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════ HEADER ════════════ -->
+<header class="header" id="header">
+  <div class="container header-inner">
+    <a href="#" class="logo">
+      <div class="logo-mark">S</div>
+      SoloDesk
+    </a>
+    <nav class="nav">
+      <a href="#services">Features</a>
+      <a href="#process">How It Works</a>
+      <a href="#advantages">Why SoloDesk</a>
+      <a href="#faq">FAQ</a>
+      <a href="#contact" class="btn btn-primary">Start Free</a>
+    </nav>
+    <button class="mobile-toggle" onclick="document.querySelector('.nav').classList.toggle('show')" aria-label="Menu">
+      <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- ════════════ HERO ════════════ -->
+<section class="hero" id="hero">
+  <div class="container hero-grid">
+    <div class="hero-content">
+      <div class="hero-badge reveal">
+        <span class="dot"></span>
+        Trusted by Swiss sole proprietors
+      </div>
+      <h1 class="reveal reveal-delay-1">
+        Invoicing, dunning &<br>accounting — <em>automated.</em>
+      </h1>
+      <p class="hero-desc reveal reveal-delay-2">
+        SoloDesk matches bank payments to invoices by QR reference, sends reminders automatically, and handles VAT — so you can focus on the work that actually pays.
+      </p>
+      <div class="hero-actions reveal reveal-delay-3">
+        <a href="#contact" class="btn btn-primary">
+          Start Free
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10m-4-4 4 4-4 4"/></svg>
+        </a>
+        <a href="#services" class="btn btn-ghost">See How It Works</a>
+      </div>
+      <div class="hero-stats reveal reveal-delay-4">
+        <div>
+          <div class="hero-stat-value" data-count="4" data-suffix=" mo free">0</div>
+          <div class="hero-stat-label">Full access trial</div>
+        </div>
+        <div>
+          <div class="hero-stat-value" data-count="29" data-suffix=" CHF">0</div>
+          <div class="hero-stat-label">Per month after trial</div>
+        </div>
+        <div>
+          <div class="hero-stat-value" data-count="4" data-suffix=" min">0</div>
+          <div class="hero-stat-label">Weekly admin time</div>
+        </div>
+      </div>
+    </div>
+    <div class="hero-visual reveal reveal-delay-2">
+      <div class="mock-dashboard">
+        <div class="mock-titlebar">
+          <span class="mock-dot r"></span>
+          <span class="mock-dot y"></span>
+          <span class="mock-dot g"></span>
+          <span class="mock-url">app.solodesk.ch/dashboard</span>
+        </div>
+        <div class="mock-body">
+          <div class="mock-row">
+            <div class="mock-card">
+              <div class="mock-card-label">Invoices Sent</div>
+              <div class="mock-card-value blue">38</div>
+            </div>
+            <div class="mock-card">
+              <div class="mock-card-label">Paid</div>
+              <div class="mock-card-value green">92%</div>
+            </div>
+            <div class="mock-card">
+              <div class="mock-card-label">Overdue</div>
+              <div class="mock-card-value amber">3</div>
+            </div>
+            <div class="mock-card">
+              <div class="mock-card-label">Revenue</div>
+              <div class="mock-card-value">CHF 47k</div>
+            </div>
+          </div>
+          <div class="mock-table">
+            <div class="mock-table-head">
+              <span>Invoice</span>
+              <span>Status</span>
+              <span>Amount</span>
+              <span>Due</span>
+            </div>
+            <div class="mock-table-row">
+              <span>#037 — Keller AG</span>
+              <span class="mock-status critical">Overdue</span>
+              <span style="color:var(--red)">CHF 4,200</span>
+              <span class="mock-sla">-3d</span>
+            </div>
+            <div class="mock-table-row">
+              <span>#036 — Meier GmbH</span>
+              <span class="mock-status pending">Reminder sent</span>
+              <span style="color:var(--amber)">CHF 1,850</span>
+              <span class="mock-sla">Today</span>
+            </div>
+            <div class="mock-table-row">
+              <span>#034 — Brunner & Co</span>
+              <span class="mock-status active">Paid</span>
+              <span style="color:var(--green)">CHF 3,600</span>
+              <span class="mock-sla">&#10003;</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════ SERVICES ════════════ -->
+<section class="services" id="services">
+  <div class="container">
+    <div class="services-header reveal">
+      <div class="section-label">What We Do</div>
+      <h2 class="section-title">Everything your business<br>admin needs — one app</h2>
+      <p class="section-subtitle">From QR-invoices to VAT filing — stop juggling spreadsheets and bank PDFs.</p>
+    </div>
+    <div class="services-grid">
+      <div class="service-card reveal reveal-delay-1">
+        <div class="service-icon">&#128451;</div>
+        <h3>QR-Bill Invoicing</h3>
+        <p>Generate SIX v2.3/2.4 compliant QR-bills in seconds. Send by email or print. Track payment status in real time.</p>
+      </div>
+      <div class="service-card reveal reveal-delay-2">
+        <div class="service-icon">&#128181;</div>
+        <h3>Automatic Payment Matching</h3>
+        <p>SoloDesk reads your bank transactions (CAMT.053 or PDF) and matches payments to invoices by QR reference. No guessing.</p>
+      </div>
+      <div class="service-card reveal reveal-delay-3">
+        <div class="service-icon">&#128276;</div>
+        <h3>Dunning & Reminders</h3>
+        <p>Three reminder levels — friendly, firm, and Betreibung reference. Set the tone once, SoloDesk handles the rest automatically.</p>
+      </div>
+      <div class="service-card reveal reveal-delay-1">
+        <div class="service-icon">&#128200;</div>
+        <h3>VAT & Bookkeeping</h3>
+        <p>Dual VAT rates (8.1% and 3.8%) handled automatically. KMU Kontenrahmen built in. Export-ready for your Treuhänder.</p>
+      </div>
+      <div class="service-card reveal reveal-delay-2">
+        <div class="service-icon">&#128247;</div>
+        <h3>Document Scanning</h3>
+        <p>Scan or upload a receipt. SoloDesk identifies the amount, vendor, category, and VAT rate. You confirm with one tap.</p>
+      </div>
+      <div class="service-card reveal reveal-delay-3">
+        <div class="service-icon">&#127468;&#127469;</div>
+        <h3>Swiss-Native Infrastructure</h3>
+        <p>Data hosted on Google Cloud Zurich. nDSG-compliant. No workarounds for Swiss requirements. No features behind paywalls.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════ PROCESS ════════════ -->
+<section class="process" id="process">
+  <div class="container">
+    <div class="process-header reveal">
+      <div class="section-label">How It Works</div>
+      <h2 class="section-title">Up and running<br>in 10 minutes</h2>
+      <p class="section-subtitle">No setup calls. No onboarding fees. Just sign up and go.</p>
+    </div>
+    <div class="process-timeline">
+      <div class="process-step reveal">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h3>Create Your Account</h3>
+          <p>Sign up with your email. No credit card, no contract. You get full access to every feature for 4 months — free.</p>
+        </div>
+      </div>
+      <div class="process-step reveal reveal-delay-1">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h3>Connect Your Bank</h3>
+          <p>Upload a CAMT.053 file or a PDF bank statement. SoloDesk starts matching transactions to invoices immediately.</p>
+        </div>
+      </div>
+      <div class="process-step reveal reveal-delay-2">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h3>Send Your First Invoice</h3>
+          <p>Create a QR-bill compliant invoice in under a minute. Send it by email. Track when it's viewed, paid, or overdue.</p>
+        </div>
+      </div>
+      <div class="process-step reveal reveal-delay-3">
+        <div class="step-number">4</div>
+        <div class="step-content">
+          <h3>Set Up Reminders</h3>
+          <p>Write your reminder text for each level once. SoloDesk sends them automatically when invoices go overdue. You don't lift a finger.</p>
+        </div>
+      </div>
+      <div class="process-step reveal reveal-delay-4">
+        <div class="step-number">5</div>
+        <div class="step-content">
+          <h3>Let It Run</h3>
+          <p>Payments get matched. Reminders go out. VAT is calculated. Your Treuhänder gets real-time access. You focus on your business.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════ ADVANTAGES ════════════ -->
+<section class="advantages" id="advantages">
+  <div class="container">
+    <div class="advantages-header reveal">
+      <div class="section-label">Comparison</div>
+      <h2 class="section-title">Before vs. After</h2>
+      <p class="section-subtitle">See the difference between manual admin chaos and SoloDesk automation.</p>
+    </div>
+    <div class="comparison-grid reveal">
+      <div class="comparison-col before">
+        <h3>&#10060; Without SoloDesk</h3>
+        <div class="comparison-item"><span class="icon">&#10007;</span> You sent 8 invoices — but which ones got paid? Time to scroll through bank transactions.</div>
+        <div class="comparison-item"><span class="icon">&#10007;</span> CHF 4,200 from Keller AG — is that invoice #034 or #037? Partial payment? Who knows.</div>
+        <div class="comparison-item"><span class="icon">&#10007;</span> Overdue invoices pile up. Writing reminders feels awkward. You procrastinate.</div>
+        <div class="comparison-item"><span class="icon">&#10007;</span> VAT filing means digging through receipts and Excel for hours every quarter.</div>
+        <div class="comparison-item"><span class="icon">&#10007;</span> Your Treuhänder gets a shoebox of documents — months late.</div>
+        <div class="comparison-item"><span class="icon">&#10007;</span> Every hour on admin is an hour you're not billing anyone for.</div>
+      </div>
+      <div class="comparison-col after">
+        <h3>&#9989; With SoloDesk</h3>
+        <div class="comparison-item"><span class="icon">&#10003;</span> One screen shows every invoice: paid, overdue, or pending. No guessing.</div>
+        <div class="comparison-item"><span class="icon">&#10003;</span> Payments auto-matched to invoices by QR reference. Partial payments tracked.</div>
+        <div class="comparison-item"><span class="icon">&#10003;</span> Reminders go out automatically — friendly, firm, or Betreibung. You set it once.</div>
+        <div class="comparison-item"><span class="icon">&#10003;</span> VAT calculated on every transaction. Export-ready reports in one click.</div>
+        <div class="comparison-item"><span class="icon">&#10003;</span> Your Treuhänder has real-time read access. No exports, no delays.</div>
+        <div class="comparison-item"><span class="icon">&#10003;</span> 2 hours of weekly admin drops to 4 minutes. That's billable time recovered.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════ FAQ ════════════ -->
+<section class="faq" id="faq">
+  <div class="container">
+    <div class="faq-header reveal">
+      <div class="section-label">FAQ</div>
+      <h2 class="section-title">Common questions</h2>
+      <p class="section-subtitle">Quick answers to help you decide if this is the right fit.</p>
+    </div>
+    <div class="faq-list">
+      <div class="faq-item reveal">
+        <button class="faq-question" onclick="toggleFaq(this)">
+          What happens when a client makes a partial payment?
+          <svg class="faq-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7l5 5 5-5"/></svg>
+        </button>
+        <div class="faq-answer"><div class="faq-answer-inner">
+          SoloDesk matches the partial amount to the invoice and shows the remaining balance. The invoice stays in "partially paid" status until it's settled in full.
+        </div></div>
+      </div>
+      <div class="faq-item reveal reveal-delay-1">
+        <button class="faq-question" onclick="toggleFaq(this)">
+          Can I customize the reminder text?
+          <svg class="faq-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7l5 5 5-5"/></svg>
+        </button>
+        <div class="faq-answer"><div class="faq-answer-inner">
+          Yes. You write the text for each of the three levels once — friendly, firm, and Betreibung reference. SoloDesk sends them on the schedule you set.
+        </div></div>
+      </div>
+      <div class="faq-item reveal reveal-delay-2">
+        <button class="faq-question" onclick="toggleFaq(this)">
+          Does the QR-bill meet SIX standards?
+          <svg class="faq-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7l5 5 5-5"/></svg>
+        </button>
+        <div class="faq-answer"><div class="faq-answer-inner">
+          Yes. All QR-bills are generated according to SIX v2.3/2.4 specifications with structured references. Fully compliant with Swiss payment infrastructure.
+        </div></div>
+      </div>
+      <div class="faq-item reveal reveal-delay-3">
+        <button class="faq-question" onclick="toggleFaq(this)">
+          What does it cost after the free trial?
+          <svg class="faq-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7l5 5 5-5"/></svg>
+        </button>
+        <div class="faq-answer"><div class="faq-answer-inner">
+          Pricing starts at CHF 29/month. All features — invoicing, dunning, bank matching, VAT — are included on every plan. No feature gates, no per-user fees.
+        </div></div>
+      </div>
+      <div class="faq-item reveal reveal-delay-4">
+        <button class="faq-question" onclick="toggleFaq(this)">
+          Where is my data stored?
+          <svg class="faq-chevron" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 7l5 5 5-5"/></svg>
+        </button>
+        <div class="faq-answer"><div class="faq-answer-inner">
+          Google Cloud Zurich. Your data stays in Switzerland. nDSG-compliant. No exceptions.
+        </div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════ CTA ════════════ -->
+<section class="cta" id="contact">
+  <div class="container">
+    <div class="cta-box reveal">
+      <div class="section-label">Ready to Start?</div>
+      <h2 class="section-title">Stop guessing who paid.<br>Start knowing.</h2>
+      <p class="section-subtitle">4 months free. All features. No credit card. No contract. Your data stays — no matter what you choose.</p>
+      <div class="cta-actions">
+        <a href="#" class="btn btn-primary" style="padding: 14px 32px; font-size: 1rem;">
+          Try SoloDesk Free
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10m-4-4 4 4-4 4"/></svg>
+        </a>
+      </div>
+      <p class="cta-note">Free for 4 months &middot; All features included &middot; Swiss data residency</p>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════ FOOTER ════════════ -->
+<footer class="footer">
+  <div class="container footer-inner">
+    <div class="footer-copy">&copy; 2026 SoloDesk. All rights reserved. &middot; Swiss-hosted on Google Cloud Zurich.</div>
+    <div class="footer-links">
+      <a href="#services">Features</a>
+      <a href="#process">How It Works</a>
+      <a href="#faq">FAQ</a>
+      <a href="mailto:hello@solodesk.ch">Contact</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ── Sticky header ──
+const header = document.getElementById('header');
+window.addEventListener('scroll', () => {
+  header.classList.toggle('scrolled', window.scrollY > 40);
+});
+
+// ── Scroll reveal ──
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+      observer.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.15 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ── Counter animation ──
+function animateCounters() {
+  document.querySelectorAll('[data-count]').forEach(el => {
+    const target = parseInt(el.dataset.count);
+    const suffix = el.dataset.suffix || '';
+    const duration = 2000;
+    const start = performance.now();
+    function update(now) {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = Math.floor(target * eased) + suffix;
+      if (progress < 1) requestAnimationFrame(update);
+    }
+    requestAnimationFrame(update);
+  });
+}
+const statsObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      animateCounters();
+      statsObserver.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.5 });
+const statsEl = document.querySelector('.hero-stats');
+if (statsEl) statsObserver.observe(statsEl);
+
+// ── FAQ accordion ──
+function toggleFaq(btn) {
+  const item = btn.closest('.faq-item');
+  const answer = item.querySelector('.faq-answer');
+  const isOpen = item.classList.contains('open');
+  // Close all
+  document.querySelectorAll('.faq-item.open').forEach(i => {
+    i.classList.remove('open');
+    i.querySelector('.faq-answer').style.maxHeight = null;
+  });
+  // Open clicked
+  if (!isOpen) {
+    item.classList.add('open');
+    answer.style.maxHeight = answer.scrollHeight + 'px';
+  }
+}
+
+// ── Smooth scroll for anchor links ──
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
+</script>
+</body>
+</html>
